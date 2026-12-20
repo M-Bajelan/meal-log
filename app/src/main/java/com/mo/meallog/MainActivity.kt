@@ -66,20 +66,108 @@ class MainActivity : ComponentActivity() {
         Triple("Snack", "snack", MealType.MEAL_TYPE_SNACK),
     )
 
+    private lateinit var syncStatusText: TextView
+
+    /** What to do after the Health Connect permission dialog: save the shown meal, or sync. */
+    private var syncAfterPermission = false
+
     private val requestHealthPermission =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
             if (granted.containsAll(HealthWriter.PERMISSIONS)) {
-                save()
+                if (syncAfterPermission) syncNow(quiet = false) else save()
             } else {
                 setStatus("Health Connect permission was not given, so nothing was saved.")
             }
+            syncAfterPermission = false
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("settings", MODE_PRIVATE)
         setContentView(buildUi())
+        if (MealSync.isConfigured(this)) MealSync.schedule(this)
         if (savedInstanceState == null) handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (MealSync.isConfigured(this)) syncNow(quiet = true)
+    }
+
+    // ---- Server sync (meals an AI app logged through MCP) ----
+
+    private fun syncNow(quiet: Boolean) {
+        if (!MealSync.isConfigured(this)) {
+            showServerSettings()
+            return
+        }
+        if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) {
+            syncStatusText.text = "Health Connect is not available on this phone."
+            return
+        }
+        val client = HealthConnectClient.getOrCreate(this)
+        lifecycleScope.launch {
+            val allowed = try {
+                HealthWriter.hasPermission(client)
+            } catch (e: Exception) {
+                false
+            }
+            if (!allowed) {
+                if (quiet) {
+                    syncStatusText.text = "Tap Sync now to allow Health Connect."
+                } else {
+                    syncAfterPermission = true
+                    requestHealthPermission.launch(HealthWriter.PERMISSIONS)
+                }
+                return@launch
+            }
+            syncStatusText.text = "Syncing…"
+            syncStatusText.text = try {
+                val count = MealSync.run(this@MainActivity)
+                if (count == 0) "Up to date. No new meals from your AI apps."
+                else "Saved $count new meal(s) from your AI apps to Samsung Health."
+            } catch (e: Exception) {
+                "Sync failed: ${e.message}"
+            }
+        }
+    }
+
+    private fun showServerSettings() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        box.addView(TextView(this).apply { text = "Server address" })
+        val urlInput = EditText(this).apply {
+            setText(MealSync.serverUrl(this@MainActivity))
+            hint = "https://meal-log-mcp.<you>.workers.dev"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+        }
+        box.addView(urlInput)
+        box.addView(TextView(this).apply {
+            text = "App token"
+            setPadding(0, dp(12), 0, 0)
+        })
+        val tokenInput = EditText(this).apply {
+            setText(MealSync.appToken(this@MainActivity))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+        }
+        box.addView(tokenInput)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Meal Log server")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                MealSync.saveSettings(this, urlInput.text.toString(), tokenInput.text.toString())
+                if (MealSync.isConfigured(this)) {
+                    MealSync.schedule(this)
+                    syncNow(quiet = false)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -116,6 +204,29 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(32))
         }
+
+        // Sync with the MCP server
+        root.addView(TextView(this).apply {
+            text = "From your AI apps"
+            textSize = 18f
+            setTypeface(typeface, Typeface.BOLD)
+        }, matchWrap())
+        syncStatusText = TextView(this).apply {
+            textSize = 15f
+            text = if (MealSync.isConfigured(this@MainActivity)) "Checks for new meals every 15 minutes."
+            else "Not connected to a server yet. Tap Server settings."
+        }
+        root.addView(syncStatusText, matchWrap().apply { topMargin = dp(4) })
+        val syncRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        syncRow.addView(Button(this).apply {
+            text = "Sync now"
+            setOnClickListener { syncNow(quiet = false) }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        syncRow.addView(Button(this).apply {
+            text = "Server settings"
+            setOnClickListener { showServerSettings() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(syncRow, matchWrap())
 
         progress = ProgressBar(this).apply {
             isIndeterminate = true
@@ -179,7 +290,7 @@ class MainActivity : ComponentActivity() {
 
         // How to use, and setup
         root.addView(TextView(this).apply {
-            text = "How it works"
+            text = "For AI apps without MCP: links"
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
         }, matchWrap().apply { topMargin = dp(28) })

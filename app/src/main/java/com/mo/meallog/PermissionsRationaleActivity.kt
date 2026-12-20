@@ -23,7 +23,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
                 • It does not read any health data.
 
                 What leaves your phone:
-                • Nothing. The app has no internet access. It only reads the meal from the "Log this meal" link you tap.
+                • Nothing. The app only reads meals: from a "Log this meal" link you tap, or from your own Meal Log server, where an AI app put them.
                 • There is no account, tracking or ads.
             """.trimIndent()
         }

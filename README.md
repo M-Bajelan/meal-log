@@ -1,6 +1,25 @@
 # Meal Log
 
-A tiny private Android app that moves meals from any AI chat app into Samsung Health.
+A tiny private Android app that moves meals from AI chat apps into Samsung Health.
+
+Two ways in:
+
+```
+1. MCP (automatic):  Claude --MCP log_meal--> Cloudflare Worker (server/) --> D1 queue --> Meal Log app (pulls every 15 min) --> Health Connect --> Samsung Health
+2. Link (1 tap):     any AI app --"Log this meal" link--> Meal Log app --> Health Connect --> Samsung Health
+```
+
+## MCP server (`server/`)
+
+- Cloudflare Worker, stateless MCP (`agents` `createMcpHandler`), tools: `log_meal`, `list_pending_meals`, `delete_pending_meal`.
+- D1 database `meal-log`: table `meals` is a queue (rows are deleted once the phone saves them), table `config` holds two tokens.
+- `POST /mcp/<mcp_token>` is the MCP endpoint. Add `https://<worker>/mcp/<mcp_token>` as a custom connector in Claude.
+- `GET /api/meals` and `POST /api/meals/ack` are for the phone (`Authorization: Bearer <app_token>`).
+- Deploys with Cloudflare Workers Builds from this repo (root directory `server`).
+- Local test: `cd server && npm i && npx wrangler d1 execute meal-log --local --file=schema.sql && npx wrangler dev`.
+- Rotate a token: `UPDATE config SET value='<new>' WHERE key='mcp_token'` (then redeploy or wait for the Worker to restart).
+
+## Link mode
 
 ```
 AI app (Gemini / ChatGPT / Claude / Muse)  --"Log this meal" link-->  Meal Log  -->  Health Connect  -->  Samsung Health
