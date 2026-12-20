@@ -27,7 +27,6 @@ AI app (Gemini / ChatGPT / Claude / Muse)  --"Log this meal" link-->  Meal Log  
 
 - No API key, no server, no account. You use the AI apps you already have.
 - The meal data lives only inside the link (after the `#`), so it never reaches a web server.
-- The app has no internet permission. It only writes nutrition to Health Connect.
 
 ## How it works
 
