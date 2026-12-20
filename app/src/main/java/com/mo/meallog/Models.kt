@@ -1,7 +1,7 @@
 package com.mo.meallog
 
 /**
- * One food on the plate. The "base" values are what the AI estimated.
+ * One food on the plate. The "base" values come from the AI app's link.
  * If you change [grams], all nutrient values scale with it.
  */
 data class FoodItem(
@@ -15,7 +15,6 @@ data class FoodItem(
     val baseSugar: Double,
     val baseFiber: Double,
     val baseSodiumMg: Double,
-    val confidence: String,
 ) {
     var grams: Double = baseGrams
 
@@ -32,8 +31,9 @@ data class FoodItem(
     val sodiumMg: Double get() = baseSodiumMg * factor
 }
 
+/** [mealType] is "breakfast", "lunch", "dinner", "snack" or null when the link does not say. */
 data class MealResult(
     val mealName: String,
     val items: List<FoodItem>,
-    val notes: String,
+    val mealType: String? = null,
 )

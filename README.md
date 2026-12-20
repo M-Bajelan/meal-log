@@ -1,60 +1,52 @@
 # Meal Log
 
-A small private Android app. You take a photo of your meal, add a voice or text note if you want,
-and Gemini estimates each food with its grams and nutrients. You can fix the grams. Then the app
-writes the meal to Health Connect, and Samsung Health reads it from there.
+A tiny private Android app that moves meals from any AI chat app into Samsung Health.
 
 ```
-photo + note  ->  Gemini API  ->  foods, grams, nutrients  ->  Health Connect  ->  Samsung Health
+AI app (Gemini / ChatGPT / Claude / Muse)  --"Log this meal" link-->  Meal Log  -->  Health Connect  -->  Samsung Health
 ```
 
-## 1. Get a Gemini API key (free)
+- No API key, no server, no account. You use the AI apps you already have.
+- The meal data lives only inside the link (after the `#`), so it never reaches a web server.
+- The app has no internet permission. It only writes nutrition to Health Connect.
 
-Go to https://aistudio.google.com/apikey and create a key.
+## How it works
 
-## 2. Build the app on GitHub
+1. You send a photo and a voice or text note to your AI app.
+2. A saved instruction makes the AI end its answer with a **Log this meal** link.
+3. You tap the link. Meal Log opens, shows the foods with grams, and saves them to Health Connect.
+4. Samsung Health reads them from Health Connect.
 
-1. Make a **private** GitHub repo and push this folder to it.
-2. GitHub Actions builds the app on every push (tab **Actions** > **Build APK**).
-3. When it is done, open the run and download **meal-log-apk** (a zip with the `.apk` file inside).
+Tapping the same link twice does not add the meal twice: each link gives fixed record ids.
 
-If the build fails, copy the error from the log.
+## The link
 
-## 3. Install it on your phone
+```
+https://m-bajelan.github.io/log/#meal=NAME&type=TYPE&items=ITEM;ITEM
+ITEM = name,grams,kcal,protein,carbs,fat,saturated_fat,sugar,fiber,sodium_mg
+```
 
-1. Copy the `.apk` to your phone and open it.
-2. If Samsung blocks it, turn off **Settings > Security and privacy > Auto Blocker** for the install,
-   and allow your file app to install unknown apps. You can turn Auto Blocker on again after.
-3. Updates: a new build installs over the old one and keeps your settings
-   (the repo has a fixed signing key for this, so keep the repo private).
+The page at `m-bajelan.github.io` (repo `M-Bajelan.github.io`) holds two things:
+- `.well-known/assetlinks.json` so Android opens these links straight in the app.
+- `log/index.html`, a fallback that forwards the link to the app if it opens in a browser first.
 
-## 4. First use
+## Setup
 
-1. Open **Meal Log**, paste your API key in Settings.
-2. Take a photo, tap **Speak** or type a note (optional), tap **Analyze meal**.
-3. Check the grams, change them if needed, tap **Save to Samsung Health**.
-4. The first time, allow **Nutrition** in the Health Connect window.
-
-## 5. Let Samsung Health read it (one time)
-
-Samsung Health > menu > **Settings > Health Connect** > allow Samsung Health to **read Nutrition**.
-Your meals then show in the Samsung Health food tracker after it syncs.
-
-## Quick mode
-
-Settings > **Quick mode**. Then opening the app does everything:
-camera opens > you take the photo > voice note opens (speak or cancel) > it analyzes and saves.
-No other taps.
-
-## Tips for better estimates
-
-- Say what the photo can't show: "fried in 1 tablespoon of butter", "250 grams of rice", "full-fat yogurt".
-- Take the photo from about 45 degrees with the whole plate in view.
-- A fork or spoon next to the plate helps with size.
+1. **Build and install** (GitHub Actions or locally):
+   `gradle :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+   Keep `app/debug.keystore` as is: its fingerprint is in `assetlinks.json`, and it lets new builds install over old ones.
+2. **AI apps:** open Meal Log, tap **Copy instruction for AI apps**, and save it once in each app:
+   - Gemini: make a Gem, or add it to Saved info.
+   - ChatGPT: a project's instructions, or Custom instructions.
+   - Claude: a project's instructions, or your profile preferences.
+   - Muse: send it once and ask it to remember.
+3. **Samsung Health:** Settings > Health Connect > allow Samsung Health to **read Nutrition**.
+4. The first time you save, allow **Nutrition** in the Health Connect window.
+5. If a link opens the browser instead of the app: Meal Log > **Let links open this app** > turn on `m-bajelan.github.io`.
 
 ## Files
 
-- `MainActivity.kt` – the screen, camera, voice, flow
-- `GeminiClient.kt` – the prompt and the call to Gemini
+- `MealLink.kt` – reads the meal from the link, and the instruction text for the AI apps
+- `MainActivity.kt` – the screen
 - `HealthWriter.kt` – writes the foods to Health Connect
 - `PermissionsRationaleActivity.kt` – the privacy screen Health Connect needs

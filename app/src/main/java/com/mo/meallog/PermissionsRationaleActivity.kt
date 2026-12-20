@@ -23,8 +23,8 @@ class PermissionsRationaleActivity : ComponentActivity() {
                 • It does not read any health data.
 
                 What leaves your phone:
-                • The meal photo and your note are sent to Google's Gemini API to estimate the food and its nutrition, using your own API key.
-                • Nothing else is sent anywhere. There is no account, tracking or ads.
+                • Nothing. The app has no internet access. It only reads the meal from the "Log this meal" link you tap.
+                • There is no account, tracking or ads.
             """.trimIndent()
         }
         setContentView(ScrollView(this).apply { addView(text) })
