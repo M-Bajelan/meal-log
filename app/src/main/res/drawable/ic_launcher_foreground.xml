@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white plate with a fork on the left and a knife on the right. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- plate -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path
+        android:fillColor="#2E7D5B"
+        android:pathData="M54,40a14,14 0,1 1,0 28a14,14 0,1 1,0 -28z" />
+    <!-- fork -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,34h2v10h1v-10h2v10h1v-10h2v12c0,2 -1.5,3.5 -3,3.8v24.2h-2v-24.2c-1.5,-0.3 -3,-1.8 -3,-3.8z" />
+    <!-- knife -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M84,34c-3,2 -4,8 -4,16h3v24h2v-40z" />
+</vector>
