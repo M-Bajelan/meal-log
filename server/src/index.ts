@@ -6,7 +6,8 @@
  * Meal Log Android app --POST /api/meals/ack--> meals are deleted from the queue
  *
  * Routes:
- *   POST /mcp/<mcp_token>     MCP endpoint (stateless, Streamable HTTP)
+ *   POST /mcp/<mcp_token>     MCP endpoint (stateless, Streamable HTTP), secret in the path
+ *   POST /mcp                 same, with "Authorization: Bearer <mcp_token>"
  *   GET  /api/meals           pending meals for the phone   (Authorization: Bearer <app_token>)
  *   POST /api/meals/ack       {"ids": [...]} delete meals the phone has saved
  *   GET  /                    health check
@@ -199,6 +200,14 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
   return json({ error: "not found" }, 404);
 }
 
+// ---- MCP ----
+
+/** Hands the request to the stateless MCP handler on the fixed route /mcp, without the token in the path. */
+function serveMcp(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const inner = new Request(new URL("/mcp" + url.search, url.origin), request);
+  return createMcpHandler(() => createServer(env), { route: "/mcp" })(inner, env, ctx);
+}
+
 // ---- Entry ----
 
 export default {
@@ -210,14 +219,23 @@ export default {
 
     if (path.startsWith("/api/")) return handleApi(request, env, path);
 
+    // Option A: secret in the path, for clients without custom headers (Claude custom connectors).
     const match = path.match(/^\/mcp\/([^/]+)$/);
     if (match) {
       if (!sameText(decodeURIComponent(match[1]), (await tokens(env)).mcp)) {
         return new Response("Not found", { status: 404 });
       }
-      // Hand the request to the MCP handler on a fixed route, without the token in the path.
-      const inner = new Request(new URL("/mcp" + url.search, url.origin), request);
-      return createMcpHandler(() => createServer(env), { route: "/mcp" })(inner, env, ctx);
+      return serveMcp(request, url, env, ctx);
+    }
+
+    // Option B: plain /mcp with "Authorization: Bearer <mcp_token>" (Claude Code, Cursor, other clients).
+    if (path === "/mcp") {
+      const auth = request.headers.get("authorization") ?? "";
+      const given = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+      if (!given || !sameText(given, (await tokens(env)).mcp)) {
+        return json({ error: "unauthorized", hint: "Send Authorization: Bearer <token>" }, 401);
+      }
+      return serveMcp(request, url, env, ctx);
     }
 
     return new Response("Not found", { status: 404 });
