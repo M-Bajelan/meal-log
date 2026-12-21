@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,7 +37,23 @@ jobs:
           MEALLOG_KEYSTORE_PASSWORD: ${{ secrets.MEALLOG_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk meal-log.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: meal-log-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: meal-log.apk
+
+      # Every build on main replaces the APK on the "latest" release,
+      # so the phone can always download it from one link:
+      # https://github.com/M-Bajelan/meal-log/releases/latest/download/meal-log.apk
+      - name: Publish to the latest release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Meal Log (latest build)
+          body: "Built from ${{ github.sha }}. Install meal-log.apk on the phone."
+          files: meal-log.apk
+          make_latest: true

@@ -50,7 +50,7 @@ The page at `m-bajelan.github.io` (repo `M-Bajelan.github.io`) holds two things:
 
 ## Setup
 
-1. **Build and install** (GitHub Actions or locally):
+1. **Build and install:** every push to main builds the app and puts it at https://github.com/M-Bajelan/meal-log/releases/latest/download/meal-log.apk (open that on the phone). Locally:
    `gradle :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
    The signing key is not in the repo. CI reads it from the `MEALLOG_KEYSTORE_B64` and `MEALLOG_KEYSTORE_PASSWORD` secrets, so every build has the same key and installs over the old one.
 2. **AI apps:** open Meal Log, tap **Copy instruction for AI apps**, and save it once in each app:
