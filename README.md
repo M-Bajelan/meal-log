@@ -52,7 +52,7 @@ The page at `m-bajelan.github.io` (repo `M-Bajelan.github.io`) holds two things:
 
 1. **Build and install** (GitHub Actions or locally):
    `gradle :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
-   Keep `app/debug.keystore` as is: its fingerprint is in `assetlinks.json`, and it lets new builds install over old ones.
+   The signing key is not in the repo. CI reads it from the `MEALLOG_KEYSTORE_B64` and `MEALLOG_KEYSTORE_PASSWORD` secrets, so every build has the same key and installs over the old one.
 2. **AI apps:** open Meal Log, tap **Copy instruction for AI apps**, and save it once in each app:
    - Gemini: make a Gem, or add it to Saved info.
    - ChatGPT: a project's instructions, or Custom instructions.

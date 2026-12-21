@@ -19,7 +19,19 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Write signing key from secret
+        env:
+          MEALLOG_KEYSTORE_B64: ${{ secrets.MEALLOG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$MEALLOG_KEYSTORE_B64" ]; then
+            echo "$MEALLOG_KEYSTORE_B64" | base64 -d > app/meallog.keystore
+          else
+            echo "No signing key secret: building with the default debug key."
+          fi
+
       - name: Build
+        env:
+          MEALLOG_KEYSTORE_PASSWORD: ${{ secrets.MEALLOG_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4

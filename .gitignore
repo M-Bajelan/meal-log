@@ -4,3 +4,7 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Signing key: never commit. CI writes it from a GitHub secret.
+*.keystore
+*.jks

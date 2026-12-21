@@ -18,12 +18,17 @@ android {
     }
 
     // A fixed key, so a new build installs over the old one and keeps your settings.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+    // The key is not in the repo: CI writes app/meallog.keystore from the MEALLOG_KEYSTORE_B64 secret.
+    // Without it (a local build), Android's default debug key is used.
+    val mealLogKeystore = file("meallog.keystore")
+    if (mealLogKeystore.exists()) {
+        signingConfigs {
+            getByName("debug") {
+                storeFile = mealLogKeystore
+                storePassword = System.getenv("MEALLOG_KEYSTORE_PASSWORD")
+                keyAlias = "meallog"
+                keyPassword = System.getenv("MEALLOG_KEYSTORE_PASSWORD")
+            }
         }
     }
 
