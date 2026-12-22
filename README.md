@@ -11,8 +11,10 @@ Two ways in:
 
 ## MCP server (`server/`)
 
-- Cloudflare Worker, stateless MCP (`agents` `createMcpHandler`), tools: `log_meal`, `list_pending_meals`, `delete_pending_meal`.
-- D1 database `meal-log`: table `meals` is a queue (rows are deleted once the phone saves them), table `config` holds two tokens.
+- Cloudflare Worker, stateless MCP (`agents` `createMcpHandler`), tools: `log_meal`, `list_recent_meals`, `list_pending_meals`, `delete_pending_meal`.
+- D1 database `meal-log`: table `meals` (pending until the phone saves a meal, then kept 30 days with `delivered_at` as history), table `config` (two tokens and `timezone`).
+- `log_meal` is lenient: numbers as text, capitalised meal types and extra fields are cleaned, not rejected. `eaten_at` in the future, more than 7 days old, or unreadable becomes now; without a time zone it is read in `timezone`.
+- Every tool call and phone sync writes one JSON log line (`log_meal_saved`, `log_meal_rejected`, `log_meal_failed`, `phone_pull`, `phone_ack`) to Cloudflare Workers Logs.
 - MCP endpoint, two ways: `POST /mcp/<mcp_token>` (secret in the path, for Claude custom connectors) or `POST /mcp` with `Authorization: Bearer <mcp_token>` (Claude Code, Cursor and other clients with custom headers). Live at `https://meal-log-mcp.bajelandev.workers.dev`. Add `https://meal-log-mcp.bajelandev.workers.dev/mcp/<mcp_token>` as a custom connector in Claude.
 - `GET /api/meals` and `POST /api/meals/ack` are for the phone (`Authorization: Bearer <app_token>`).
 - Deploys with Cloudflare Workers Builds from this repo (root directory `server`).
